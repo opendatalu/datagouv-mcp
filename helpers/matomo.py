@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import httpx
 
 # Configure Matomo
-MATOMO_URL = "https://stats.data.gouv.fr"
+MATOMO_URL = "https://stats.data.public.lu"
 MATOMO_SITE_ID = os.getenv("MATOMO_SITE_ID")
 MATOMO_AUTH_TOKEN = os.getenv("MATOMO_AUTH")
 

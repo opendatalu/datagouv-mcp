@@ -60,9 +60,9 @@ def register_search_datasets_tool(mcp: FastMCP) -> None:
     @mcp.tool()
     async def search_datasets(query: str, page: int = 1, page_size: int = 20) -> str:
         """
-        Search for datasets on data.gouv.fr by keywords.
+        Search for datasets on data.public.lu by keywords.
 
-        This is typically the first step in exploring data.gouv.fr.
+        This is typically the first step in exploring data.public.lu.
         Use short, specific queries (the API uses AND logic, so generic words
         like "données" or "fichier" may return zero results).
 

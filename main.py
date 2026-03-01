@@ -29,21 +29,23 @@ logger.setLevel(logging.DEBUG)
 transport_security = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,
     allowed_hosts=[
-        "mcp.data.gouv.fr",
-        "mcp.preprod.data.gouv.fr",
+        "mcp.data.public.lu",
+        "mcp.staging.data.public.lu",
         "localhost",
+        "localhost:8000",
         "127.0.0.1",
+        "127.0.0.1:8000",
     ],
     # Validate Origin header to prevent DNS rebinding attacks (MCP spec requirement)
     allowed_origins=[
-        "https://mcp.data.gouv.fr",
-        "https://mcp.preprod.data.gouv.fr",
+        "https://mcp.data.public.lu",
+        "https://mcp.staging.data.public.lu",
         "http://localhost:*",
         "http://127.0.0.1:*",
     ],
 )
 
-mcp = FastMCP("data.gouv.fr MCP server", transport_security=transport_security)
+mcp = FastMCP("data.public.lu MCP server", transport_security=transport_security)
 register_tools(mcp)
 
 

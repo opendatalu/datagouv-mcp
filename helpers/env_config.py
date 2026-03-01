@@ -2,18 +2,18 @@ import os
 
 _ENV_TARGETS = {
     "demo": {
-        "datagouv_api": "https://demo.data.gouv.fr/api/",
-        "site": "https://demo.data.gouv.fr/",
-        "tabular_api": "https://tabular-api.preprod.data.gouv.fr/api/",
-        "metrics_api": "https://metric-api.data.gouv.fr/api/",  # No demo/preprod for Metrics API
-        "crawler_api": "https://demo-crawler.data.gouv.fr/api/",
+        "datagouv_api": "https://staging.data.public.lu/api/",
+        "site": "https://staging.data.public.lu/",
+        "tabular_api": "https://tabular-api.staging.data.public.lu/api/",
+        "metrics_api": "https://metric-api.data.public.lu/api/",  # No demo/staging for Metrics API
+        "crawler_api": "https://demo-crawler.data.public.lu/api/",
     },
     "prod": {
-        "datagouv_api": "https://www.data.gouv.fr/api/",
-        "site": "https://www.data.gouv.fr/",
-        "tabular_api": "https://tabular-api.data.gouv.fr/api/",
-        "metrics_api": "https://metric-api.data.gouv.fr/api/",
-        "crawler_api": "https://crawler.data.gouv.fr/api/",
+        "datagouv_api": "https://data.public.lu/api/",
+        "site": "https://data.public.lu/",
+        "tabular_api": "https://tabular-api.data.public.lu/api/",
+        "metrics_api": "https://metric-api.data.public.lu/api/",
+        "crawler_api": "https://crawler.data.public.lu/api/",
     },
 }
 

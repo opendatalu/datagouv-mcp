@@ -214,7 +214,7 @@ async def search_dataservices(
     session: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
     """
-    Search for dataservices (APIs) on data.gouv.fr.
+    Search for dataservices (APIs) on data.public.lu.
 
     Args:
         query: Search query string
@@ -283,7 +283,7 @@ async def search_datasets(
     session: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
     """
-    Search for datasets on data.gouv.fr.
+    Search for datasets on data.public.lu.
 
     Args:
         query: Search query string (searches in title, description, tags)

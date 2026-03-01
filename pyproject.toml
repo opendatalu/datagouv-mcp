@@ -1,9 +1,9 @@
 [project]
 name = "datagouv-mcp"
 dynamic = ["version"]
-description = "Model Context Protocol (MCP) server for interacting with data.gouv.fr datasets and resources via LLM chatbots"
+description = "Model Context Protocol (MCP) server for interacting with data.public.lu datasets and resources via LLM chatbots"
 authors = [
-    {name = "data.gouv.fr", email = "opendatateam@data.gouv.fr"}
+    {name = "data.public.lu", email = "opendatateam@data.public.lu"}
 ]
 readme = "README.md"
 requires-python = ">=3.13,<3.15"
