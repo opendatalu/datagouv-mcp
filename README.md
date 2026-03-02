@@ -11,12 +11,11 @@ Model Context Protocol (MCP) server that allows AI chatbots (Claude, ChatGPT, Ge
 Instead of manually browsing the website, you can simply ask questions like "Quels jeux de données sont disponibles sur les prix de l'immobilier ?" or "Montre-moi les dernières données de population pour Paris" and get instant answers.
 
 > [!TIP]
-> Use it now: A public instance is available for everyone at https://mcp.data.public.lu/mcp with no access restrictions.
 > To connect your favorite chatbot, simply follow [the connection instructions below](#-connect-your-chatbot-to-the-mcp-server).
 
 ## 🌐 Connect your chatbot to the MCP server
 
-Use the hosted endpoint `https://mcp.data.public.lu/mcp` (recommended). If you self-host, swap in your own URL.
+If you self-host, the hosted endpoint is `http://localhost:8000/mcp`.
 
 The MCP server configuration depends on your client. Use the appropriate configuration format for your client:
 
@@ -35,7 +34,7 @@ The MCP server configuration depends on your client. Use the appropriate configu
   "mcpServers": {
     "datagouv": {
       "type": "streamable",
-      "url": "https://mcp.data.public.lu/mcp"
+      "url": "http://localhost:8000/mcp"
     }
   }
 }
@@ -50,14 +49,14 @@ For more details, see the [AnythingLLM MCP documentation](https://docs.anythingl
 1. **Access Settings**: Open ChatGPT in your browser, go to `Settings`, then `Apps and connectors`.
 2. **Enable Dev Mode**: Open `Advanced settings` and enable **Developer mode**.
 3. **Add Connector**: Return to `Settings` > `Connectors` > `Browse connectors` and click **Add a new connector**.
-4. **Configure the connector**: Set the URL to `https://mcp.data.public.lu/mcp` and save to activate the tools.
+4. **Configure the connector**: Set the URL to `http://localhost:8000/mcp` and save to activate the tools.
 
 ### Claude Code
 
 Use the `claude mcp` command to add the MCP server:
 
 ```shell
-claude mcp add --transport http datagouv https://mcp.data.public.lu/mcp
+claude mcp add --transport http datagouv http://localhost:8000/mcp
 ```
 
 ### Claude Desktop
@@ -71,7 +70,7 @@ Add the following to your Claude Desktop configuration file (typically `~/Librar
       "command": "npx",
       "args": [
         "mcp-remote",
-        "https://mcp.data.public.lu/mcp"
+        "http://localhost:8000/mcp"
       ]
     }
   }
@@ -90,7 +89,7 @@ Cursor supports MCP servers through its settings. To configure the server:
 {
   "mcpServers": {
     "datagouv": {
-      "url": "https://mcp.data.public.lu/mcp",
+      "url": "http://localhost:8000/mcp",
       "transport": "http"
     }
   }
@@ -105,7 +104,7 @@ Add the following to your `~/.gemini/settings.json` file:
 {
   "mcpServers": {
     "datagouv": {
-      "httpUrl": "https://mcp.data.public.lu/mcp"
+      "httpUrl": "http://localhost:8000/mcp"
     }
   }
 }
@@ -119,7 +118,7 @@ Edit your Vibe config (default `~/.vibe/config.toml`) and add the MCP server:
 [[mcp_servers]]
 name = "datagouv"
 transport = "streamable-http"
-url = "https://mcp.data.public.lu/mcp"
+url = "http://localhost:8000/mcp"
 ```
 
 See the full Vibe MCP options in the official docs: [MCP server configuration](https://github.com/mistralai/mistral-vibe?tab=readme-ov-file#mcp-server-configuration).
@@ -132,7 +131,7 @@ Add the following to your Kiro MCP configuration file (`.kiro/settings/mcp.json`
 {
   "mcpServers": {
     "datagouv": {
-      "url": "https://mcp.data.public.lu/mcp"
+      "url": "http://localhost:8000/mcp"
     }
   }
 }
@@ -146,7 +145,7 @@ Add the following to `~/.kiro/settings/mcp.json`:
 {
   "mcpServers": {
     "datagouv": {
-      "url": "https://mcp.data.public.lu/mcp"
+      "url": "http://localhost:8000/mcp"
     }
   }
 }
@@ -168,7 +167,7 @@ Both files use JSON format with an mcpServers object containing named server con
 {
   "mcpServers": {
     "datagouv": {
-      "url": "https://mcp.data.public.lu/mcp",
+      "url": "http://localhost:8000/mcp",
       "type": "streamable-http"
     }
   }
@@ -183,7 +182,7 @@ Add the following to your VS Code `settings.json`:
 {
   "servers": {
     "datagouv": {
-      "url": "https://mcp.data.public.lu/mcp",
+      "url": "http://localhost:8000/mcp",
       "type": "http"
     }
   }
@@ -202,7 +201,7 @@ Add the following to your `~/.codeium/mcp_config.json`:
       "args": [
         "-y",
         "mcp-remote",
-        "https://mcp.data.public.lu/mcp"
+        "http://localhost:8000/mcp"
       ]
     }
   }
@@ -210,7 +209,7 @@ Add the following to your `~/.codeium/mcp_config.json`:
 ```
 
 **Note:**
-- The hosted endpoint is `https://mcp.data.public.lu/mcp`. If you run the server yourself, replace it with your own URL (see “Run locally” below for the default local endpoint).
+- The hosted endpoint is `http://localhost:8000/mcp`. If you run the server yourself, replace it with your own URL (see “Run locally” below for the default local endpoint).
 - This MCP server only exposes read-only tools for now, so no API key is required.
 
 ## 🖥️ Run locally
@@ -317,13 +316,7 @@ The MCP server provides tools to interact with data.public.lu datasets and datas
 
   Parameters: `resource_id` (required)
 
-- **`query_resource_data`** - Query data from a specific resource via the Tabular API. Fetches rows from a resource to answer questions.
-
-  Parameters: `question` (required), `resource_id` (required), `page` (optional, default: 1), `page_size` (optional, default: 20, max: 200)
-
-  Note: Recommended workflow: 1) Use `search_datasets` to find the dataset, 2) Use `list_dataset_resources` to see available resources, 3) Use `query_resource_data` with default `page_size` (20) to preview data structure. For small datasets (<500 rows), increase `page_size` or paginate. For large datasets (>1000 rows), use `download_and_parse_resource` instead. Works for CSV/XLS resources within Tabular API size limits (CSV ≤ 100 MB, XLSX ≤ 12.5 MB).
-
-- **`download_and_parse_resource`** - Download and parse a resource that is not accessible via Tabular API (files too large, formats not supported, external URLs).
+- **`download_and_parse_resource`** - Download and parse a resource.
 
   Parameters: `resource_id` (required), `max_rows` (optional, default: 20), `max_size_mb` (optional, default: 500)
 
@@ -344,14 +337,6 @@ The MCP server provides tools to interact with data.public.lu datasets and datas
   Parameters: `dataservice_id` (required)
 
   Note: Recommended workflow: 1) Use `search_dataservices` to find the API, 2) Use `get_dataservice_info` to get its metadata and documentation URL, 3) Use `get_dataservice_openapi_spec` to understand available endpoints and parameters, 4) Call the API using the `base_api_url` per the spec.
-
-### Metrics
-
-- **`get_metrics`** - Get metrics (visits, downloads) for a dataset and/or a resource.
-
-  Parameters: `dataset_id` (optional), `resource_id` (optional), `limit` (optional, default: 12, max: 100)
-
-  Returns monthly statistics including visits and downloads, sorted by month in descending order (most recent first). At least one of `dataset_id` or `resource_id` must be provided. **Note:** This tool only works with the production environment (`DATAGOUV_ENV=prod`). The Metrics API does not have a demo/staging environment.
 
 ## 🧪 Tests
 
