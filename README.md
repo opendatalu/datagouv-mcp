@@ -220,7 +220,7 @@ Add the following to your `~/.codeium/mcp_config.json`:
 Before starting, clone this repository and browse into it:
 
 ```shell
-git clone git@github.com:datagouv/datagouv-mcp.git
+git clone https://github.com/opendatalu/datagouv-mcp.git
 cd datagouv-mcp
 ```
 
@@ -317,12 +317,6 @@ The MCP server provides tools to interact with data.public.lu datasets and datas
 
   Parameters: `resource_id` (required)
 
-- **`query_resource_data`** - Query data from a specific resource via the Tabular API. Fetches rows from a resource to answer questions.
-
-  Parameters: `question` (required), `resource_id` (required), `page` (optional, default: 1), `page_size` (optional, default: 20, max: 200)
-
-  Note: Recommended workflow: 1) Use `search_datasets` to find the dataset, 2) Use `list_dataset_resources` to see available resources, 3) Use `query_resource_data` with default `page_size` (20) to preview data structure. For small datasets (<500 rows), increase `page_size` or paginate. For large datasets (>1000 rows), use `download_and_parse_resource` instead. Works for CSV/XLS resources within Tabular API size limits (CSV ≤ 100 MB, XLSX ≤ 12.5 MB).
-
 - **`download_and_parse_resource`** - Download and parse a resource that is not accessible via Tabular API (files too large, formats not supported, external URLs).
 
   Parameters: `resource_id` (required), `max_rows` (optional, default: 20), `max_size_mb` (optional, default: 500)
@@ -344,14 +338,6 @@ The MCP server provides tools to interact with data.public.lu datasets and datas
   Parameters: `dataservice_id` (required)
 
   Note: Recommended workflow: 1) Use `search_dataservices` to find the API, 2) Use `get_dataservice_info` to get its metadata and documentation URL, 3) Use `get_dataservice_openapi_spec` to understand available endpoints and parameters, 4) Call the API using the `base_api_url` per the spec.
-
-### Metrics
-
-- **`get_metrics`** - Get metrics (visits, downloads) for a dataset and/or a resource.
-
-  Parameters: `dataset_id` (optional), `resource_id` (optional), `limit` (optional, default: 12, max: 100)
-
-  Returns monthly statistics including visits and downloads, sorted by month in descending order (most recent first). At least one of `dataset_id` or `resource_id` must be provided. **Note:** This tool only works with the production environment (`DATAGOUV_ENV=prod`). The Metrics API does not have a demo/staging environment.
 
 ## 🧪 Tests
 
