@@ -2,7 +2,6 @@
 
 <img width="1200" height="675" alt="image" src="https://github.com/user-attachments/assets/5d20e992-349a-4b3b-9a0a-ebe308735cc9" />
 
-
 [![CircleCI](https://circleci.com/gh/datagouv/datagouv-mcp.svg?style=svg)](https://circleci.com/gh/datagouv/datagouv-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -21,13 +20,14 @@ Use the hosted endpoint `https://mcp.data.public.lu/mcp` (recommended). If you s
 The MCP server configuration depends on your client. Use the appropriate configuration format for your client:
 
 [AnythingLLM](#anythingllm) | [ChatGPT](#chatgpt) | [Claude Code](#claude-code) | [Claude Desktop](#claude-desktop) | [Cursor](#cursor) | [Gemini CLI](#gemini-cli) | [IBM Bob](#ibm-bob) | [Kiro CLI](#kiro-cli) | [Kiro IDE](#kiro-ide) | [Mistral Vibe](#mistral-vibe-cli) | [VS Code](#vs-code) | [Windsurf](#windsurf)
+
 ### AnythingLLM
 
 1. Locate the `anythingllm_mcp_servers.json` file in your AnythingLLM storage plugins directory:
+
    - **Mac**: `~/Library/Application Support/anythingllm-desktop/storage/plugins/anythingllm_mcp_servers.json`
    - **Linux**: `~/.config/anythingllm-desktop/storage/plugins/anythingllm_mcp_servers.json`
    - **Windows**: `C:\Users\<username>\AppData\Roaming\anythingllm-desktop\storage\plugins\anythingllm_mcp_servers.json`
-
 2. Add the following configuration:
 
 ```json
@@ -159,8 +159,9 @@ IBM Bob supports MCP servers through its settings. To configure the server:
 1. Click the setting icon in the Bob panel.
 2. Select the MCP tab.
 3. Click the appropriate button:
-  - Edit Global MCP: Opens the global `mcp_settings.json` file
-  - Edit Project MCP: Opens the project-specific `.bob/mcp.json` file (Bob creates it if it does not exist)
+
+- Edit Global MCP: Opens the global `mcp_settings.json` file
+- Edit Project MCP: Opens the project-specific `.bob/mcp.json` file (Bob creates it if it does not exist)
 
 Both files use JSON format with an mcpServers object containing named server configurations.
 
@@ -210,6 +211,7 @@ Add the following to your `~/.codeium/mcp_config.json`:
 ```
 
 **Note:**
+
 - The hosted endpoint is `https://mcp.data.public.lu/mcp`. If you run the server yourself, replace it with your own URL (see “Run locally” below for the default local endpoint).
 - This MCP server only exposes read-only tools for now, so no API key is required.
 
@@ -240,6 +242,7 @@ docker compose down
 ```
 
 **Environment variables:**
+
 - `MCP_HOST`: host to bind to (defaults to `0.0.0.0`). Set to `127.0.0.1` for local development to follow MCP security best practices.
 - `MCP_PORT`: port for the MCP HTTP server (defaults to `8000` when unset).
 - `DATAGOUV_ENV`: `prod` (default) or `demo`. This controls which data.public.lu environement it uses the data from (https://data.public.lu or https://demo.data.public.lu). By default the MCP server talks to the production data.public.lu. Set `DATAGOUV_ENV=demo` if you specifically need the demo environment.
@@ -249,33 +252,38 @@ docker compose down
 You will need [uv](https://github.com/astral-sh/uv) to install dependencies and run the server.
 
 1. **Install dependencies**
-  ```shell
+
+```shell
   uv sync
-  ```
+```
 
 2. **Prepare the environment file**
 
   Copy the [example environment file](.env.example) to create your own `.env` file:
-  ```shell
+
+```shell
   cp .env.example .env
-  ```
+```
 
   Then optionally edit `.env` and set the variables that matter for your run:
-  ```
+
+```
   MCP_HOST=127.0.0.1  # (defaults to 0.0.0.0, use 127.0.0.1 for local dev)
   MCP_PORT=8007  # (defaults to 8000 when unset)
   DATAGOUV_ENV=prod  # Allowed values: demo | prod (defaults to prod when unset)
-  ```
+```
 
   Load the variables with your preferred method, e.g.:
-  ```shell
+
+```shell
   set -a && source .env && set +a
-  ```
+```
 
 3. **Start the HTTP MCP server**
-  ```shell
+
+```shell
   uv run main.py
-  ```
+```
 
 ### 2. Connect your chatbot to the local MCP server
 
@@ -290,6 +298,7 @@ The MCP server is built using the [official Python SDK for MCP servers and clien
 ## 📋 Available Endpoints
 
 **Streamable HTTP transport (standards-compliant):**
+
 - `POST /mcp` - JSON-RPC messages (client → server)
 - `GET /health` - Simple JSON health probe (`{"status":"ok","timestamp":"..."}`)
 
@@ -304,19 +313,15 @@ The MCP server provides tools to interact with data.public.lu datasets and datas
 - **`search_datasets`** - Search for datasets by keywords. Returns datasets with metadata (title, description, organization, tags, resource count).
 
   Parameters: `query` (required), `page` (optional, default: 1), `page_size` (optional, default: 20, max: 100)
-
 - **`get_dataset_info`** - Get detailed information about a specific dataset (metadata, organization, tags, dates, license, etc.).
 
   Parameters: `dataset_id` (required)
-
 - **`list_dataset_resources`** - List all resources (files) in a dataset with their metadata (format, size, type, URL).
 
   Parameters: `dataset_id` (required)
-
 - **`get_resource_info`** - Get detailed information about a specific resource (format, size, MIME type, URL, dataset association, Tabular API availability).
 
   Parameters: `resource_id` (required)
-
 - **`download_and_parse_resource`** - Download and parse a resource that is not accessible via Tabular API (files too large, formats not supported, external URLs).
 
   Parameters: `resource_id` (required), `max_rows` (optional, default: 20), `max_size_mb` (optional, default: 500)
@@ -328,11 +333,9 @@ The MCP server provides tools to interact with data.public.lu datasets and datas
 - **`search_dataservices`** - Search for dataservices (APIs) registered on data.public.lu by keywords. Returns dataservices with metadata (title, description, organization, base API URL, tags).
 
   Parameters: `query` (required), `page` (optional, default: 1), `page_size` (optional, default: 20, max: 100)
-
 - **`get_dataservice_info`** - Get detailed metadata about a specific dataservice (title, description, organization, base API URL, OpenAPI spec URL, license, dates, related datasets).
 
   Parameters: `dataservice_id` (required)
-
 - **`get_dataservice_openapi_spec`** - Fetch and summarize the OpenAPI/Swagger specification for a dataservice. Returns a concise overview of available endpoints with their parameters.
 
   Parameters: `dataservice_id` (required)
@@ -367,19 +370,23 @@ DATAGOUV_ENV=prod uv run pytest
 Use the official [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) to interactively test the server tools and resources.
 
 Prerequisites:
+
 - Node.js with `npx` available
 
 Steps:
+
 1. Start the MCP server (see above)
 2. In another terminal, launch the inspector:
    ```shell
    npx @modelcontextprotocol/inspector --http-url "http://127.0.0.1:${MCP_PORT}/mcp"
    ```
+
    Adjust the URL if you exposed the server on another host/port.
 
 ## 🤝 Contributing
 
 We welcome contributions! To keep the project stable and reviews manageable, please observe these rules before submitting:
+
 - **Keep it small:** We strictly follow a **1 feature = 1 PR** workflow.
 - **Human review required:** Do not submit raw AI-generated code. All code must be reviewed and tested by a human prior to submission.
 
@@ -410,10 +417,13 @@ uv run ty check
 This repository uses a [pre-commit](https://pre-commit.com/) hook which lint and format code before each commit. Installing the pre-commit hook is strongly recommended so the checks run automatically.
 
 **Install pre-commit hooks:**
+
 ```shell
 uv run pre-commit install
 ```
+
 The pre-commit hook that automatically:
+
 - Check YAML syntax
 - Fix end-of-file issues
 - Remove trailing whitespace
@@ -438,10 +448,19 @@ The release process uses the [`tag_version.sh`](tag_version.sh) script to create
 ```
 
 The script automatically:
+
 - Extracts commits since the last tag and formats them for CHANGELOG.md
 - Identifies breaking changes (commits with `!:` in the subject)
 - Creates a git tag and pushes it to the remote repository
 - Creates a GitHub release with the changelog content
+
+
+## 🧩 Example Agent Skills
+
+Agent Skills are a standardized way to give AI agents new capabilities and expertise. 
+
+The `skills/` folder contains example Agent Skills built on top of this MCP server. See `skills/README.md` for details.
+
 
 ## 📄 License
 
