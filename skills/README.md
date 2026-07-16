@@ -30,7 +30,7 @@ Further reading:
 >
 > Because a skill's instructions can direct an agent to take actions (including calling tools and executing code), only install skills from sources you trust, and review a skill's contents before using it — the same way you would review any code dependency. The skills in this folder are maintained as part of this repository and are reviewed via the normal PR process.
 
-## How skills activate ?
+## How skills activate?
 
 Activation happens automatically, in stages:
 
