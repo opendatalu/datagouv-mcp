@@ -10,15 +10,20 @@ from helpers import datagouv_api_client
 @pytest.fixture
 def known_dataset_id() -> str:
     """Fixture providing a known dataset ID for testing."""
-    # Dataset ID for "Transports" (known to exist in demo and prod)
-    return os.getenv("TEST_DATASET_ID", "55e4129788ee386899a46ec1")
+    # "FLEX Carsharing by CFL". The previous fixture ("Transports",
+    # 55e4129788ee386899a46ec1) no longer exists in prod and made every
+    # dataset test fail with 404.
+    return os.getenv("TEST_DATASET_ID", "66e03289744a07b26071baab")
 
 
 @pytest.fixture
 def known_resource_id() -> str:
     """Fixture providing a known resource ID for testing."""
-    # Resource ID from the "Élus locaux" dataset
-    return "3b6b2281-b9d9-4959-ae9d-c2c166dff118"
+    # Resource of the dataset above. The previous fixture was part of the
+    # since-deleted "Élus locaux" dataset and returned 404.
+    return os.getenv(
+        "TEST_RESOURCE_ID", "d9a18dce-7287-40e2-84ca-a77733b4d5fe"
+    )
 
 
 @pytest.mark.asyncio
@@ -188,8 +193,16 @@ class TestAsyncFunctions:
 
     async def test_get_dataservice_details(self):
         """Test fetching full dataservice details payload."""
-        # API Adresse (BAN) — known to have base_api_url and machine_documentation_url
-        dataservice_id = "672cf67802ef6b1be63b8975"
+        # The dataservice previously used here (API Adresse (BAN),
+        # 672cf67802ef6b1be63b8975) no longer exists, and the dataservices
+        # index is currently empty in prod, so there is no stable ID to pin.
+        # Look one up at runtime and skip if none is published yet.
+        search = await datagouv_api_client.search_dataservices("", page_size=1)
+        available = search.get("data") or []
+        if not available:
+            pytest.skip("No dataservice currently published on data.public.lu")
+
+        dataservice_id = available[0]["id"]
         details = await datagouv_api_client.get_dataservice_details(dataservice_id)
 
         assert details.get("id") == dataservice_id
