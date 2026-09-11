@@ -19,6 +19,14 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
 
+# `skills/` is documentation for LLM agents, not an importable package. Without
+# an explicit package list, setuptools' flat-layout auto-discovery sees both
+# `helpers` and `skills` at the top level and aborts the build with
+# "Multiple top-level packages discovered in a flat-layout", which breaks
+# `uv sync --frozen` on CI.
+[tool.setuptools.packages.find]
+include = ["helpers*", "tools*"]
+
 [dependency-groups]
 dev = [
     "pytest>=8.0.0",
