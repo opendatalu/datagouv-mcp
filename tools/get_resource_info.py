@@ -77,7 +77,7 @@ def register_get_resource_info_tool(mcp: FastMCP) -> None:
             # Check if resource is available via Tabular API
             # content_parts.append("")
             # content_parts.append("Tabular API availability:")
-            
+
             # try:
             #     # Check if resource is in the exceptions list (large files with special support)
             #     is_exception = await crawler_api_client.is_in_exceptions_list(
