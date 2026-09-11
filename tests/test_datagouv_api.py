@@ -21,9 +21,7 @@ def known_resource_id() -> str:
     """Fixture providing a known resource ID for testing."""
     # Resource of the dataset above. The previous fixture was part of the
     # since-deleted "Élus locaux" dataset and returned 404.
-    return os.getenv(
-        "TEST_RESOURCE_ID", "d9a18dce-7287-40e2-84ca-a77733b4d5fe"
-    )
+    return os.getenv("TEST_RESOURCE_ID", "d9a18dce-7287-40e2-84ca-a77733b4d5fe")
 
 
 @pytest.mark.asyncio
