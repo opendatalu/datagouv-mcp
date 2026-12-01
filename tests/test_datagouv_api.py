@@ -13,15 +13,16 @@ from helpers.user_agent import USER_AGENT
 @pytest.fixture
 def known_dataset_id() -> str:
     """Fixture providing a known dataset ID for testing."""
-    # Dataset ID for "Répertoire national des élus" (parent of known_resource_id)
-    return os.getenv("TEST_DATASET_ID", "5c34c4d1634f4173183a64f1")
+    # "Communiqués de presse du gouvernement" (Service information et presse),
+    # parent of known_resource_id
+    return os.getenv("TEST_DATASET_ID", "638477c6daa407f473a8a209")
 
 
 @pytest.fixture
 def known_resource_id() -> str:
     """Fixture providing a known resource ID for testing."""
-    # Resource ID from the "Élus locaux" dataset
-    return "3b6b2281-b9d9-4959-ae9d-c2c166dff118"
+    # Resource "communiques-202605.xlsx" from the "Communiqués de presse du gouvernement" dataset
+    return "da208b12-825b-4d95-a4cc-18d84cc474f8"
 
 
 @pytest.mark.asyncio
@@ -98,7 +99,7 @@ class TestAsyncFunctions:
     async def test_search_datasets_basic(self):
         """Test basic dataset search."""
         result = await datagouv_api_client.search_datasets(
-            "transports", page=1, page_size=5
+            "communiqués", page=1, page_size=5
         )
 
         assert "data" in result
@@ -111,10 +112,10 @@ class TestAsyncFunctions:
     async def test_search_datasets_pagination(self):
         """Test dataset search pagination."""
         page1 = await datagouv_api_client.search_datasets(
-            "transports", page=1, page_size=3
+            "communiqués", page=1, page_size=3
         )
         page2 = await datagouv_api_client.search_datasets(
-            "transports", page=2, page_size=3
+            "communiqués", page=2, page_size=3
         )
 
         assert page1["page"] == 1
@@ -124,7 +125,7 @@ class TestAsyncFunctions:
 
     async def test_search_datasets_structure(self):
         """Test that search results have correct structure."""
-        result = await datagouv_api_client.search_datasets("transports", page_size=2)
+        result = await datagouv_api_client.search_datasets("communiqués", page_size=2)
 
         if result["data"]:
             dataset = result["data"][0]
@@ -136,7 +137,7 @@ class TestAsyncFunctions:
 
     async def test_search_datasets_page_size_limit(self):
         """Test that page_size is limited to 100."""
-        result = await datagouv_api_client.search_datasets("transports", page_size=200)
+        result = await datagouv_api_client.search_datasets("communiqués", page_size=200)
 
         # Should be capped at 100
         assert len(result["data"]) <= 100
@@ -251,7 +252,7 @@ class TestAsyncFunctions:
     async def test_search_dataservices_basic(self):
         """Test basic third-party API search."""
         result = await datagouv_api_client.search_dataservices(
-            "adresse", page=1, page_size=5
+            "api", page=1, page_size=5
         )
 
         assert "data" in result
@@ -263,7 +264,7 @@ class TestAsyncFunctions:
 
     async def test_search_dataservices_structure(self):
         """Test that third-party API search results have correct structure."""
-        result = await datagouv_api_client.search_dataservices("adresse", page_size=2)
+        result = await datagouv_api_client.search_dataservices("api", page_size=2)
 
         if result["data"]:
             ds = result["data"][0]
@@ -357,7 +358,7 @@ class TestAsyncFunctions:
     async def test_search_organizations_basic(self):
         """Test basic organization list/search against the public API."""
         result = await datagouv_api_client.search_organizations(
-            "insee", page=1, page_size=5
+            "Service information et presse", page=1, page_size=5
         )
 
         assert "data" in result
@@ -388,14 +389,16 @@ class TestAsyncFunctions:
 
     async def test_get_dataservice_details(self):
         """Test fetching full third-party API details payload."""
-        # API Adresse (BAN) — known to have base_api_url and machine_documentation_url
-        dataservice_id = "672cf67802ef6b1be63b8975"
+        # data.public.lu has very few dataservices, so pick one dynamically
+        # instead of hardcoding an ID.
+        result = await datagouv_api_client.search_dataservices("", page_size=1)
+        if not result["data"]:
+            pytest.skip("No dataservice available on data.public.lu")
+        dataservice_id = result["data"][0]["id"]
         details = await datagouv_api_client.get_dataservice_details(dataservice_id)
 
         assert details.get("id") == dataservice_id
         assert details.get("title")
-        assert details.get("base_api_url")
-        assert details.get("machine_documentation_url")
 
     async def test_get_dataservice_details_invalid_id(self):
         """Test that an invalid dataservice_id raises an error."""

@@ -216,7 +216,8 @@ async def search_dataservices(
     session: niquests.AsyncSession | None = None,
 ) -> dict[str, Any]:
     """
-    Search third-party APIs cataloged on data.public.lu via GET /2/dataservices/search/.
+    Search third-party APIs cataloged on data.public.lu via GET /1/dataservices/
+    (the /2/dataservices/search/ endpoint is not available on data.public.lu).
 
     Args:
         query: Search query string
@@ -232,7 +233,7 @@ async def search_dataservices(
     assert session is not None
     try:
         base_url: str = env_config.get_base_url("datagouv_api")
-        url = f"{base_url}2/dataservices/search/"
+        url = f"{base_url}1/dataservices/"
         params = {
             "q": query,
             "page": str(page),
@@ -245,7 +246,12 @@ async def search_dataservices(
         raw_items: list[dict[str, Any]] = data.get("data", [])
         results: list[dict[str, Any]] = []
         for item in raw_items:
-            tags: list[str] = item.get("tags") or []
+            tags: list[str] = []
+            for tag in item.get("tags") or []:
+                if isinstance(tag, str):
+                    tags.append(tag)
+                elif isinstance(tag, dict):
+                    tags.append(tag.get("name", ""))
 
             results.append(
                 {
