@@ -84,7 +84,8 @@ def register_search_datasets_tool(mcp: FastMCP) -> None:
         results to recently updated datasets: last_30_days, last_12_months,
         last_3_years.
 
-        Typical workflow: search_datasets → list_dataset_resources → query_resource_data.
+        Typical workflow: search_datasets → list_dataset_resources → get_resource_info
+        (then fetch the resource URL directly).
         """
         # Clean the query to remove generic stop words that break AND-based searches
         cleaned_query = clean_search_query(query)

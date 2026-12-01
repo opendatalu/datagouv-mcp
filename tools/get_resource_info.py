@@ -16,9 +16,9 @@ def register_get_resource_info_tool(mcp: FastMCP) -> None:
         """
         Get detailed information about a specific resource (file).
 
-        Returns format, size, MIME type, URL, and checks Tabular API availability.
-        Helps decide whether to use query_resource_data (if Tabular API is available)
-        or fetch the raw file URL directly for unsupported formats or large files.
+        Returns format, size, MIME type, URL, and the parent dataset.
+        The file contents are not served by this MCP server: fetch the raw file
+        URL directly to read the data.
         """
         try:
             # Get full resource data from API v2
