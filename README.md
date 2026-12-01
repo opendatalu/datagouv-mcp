@@ -437,10 +437,10 @@ uv run pytest
 uv run pytest -v
 
 # Run specific test file
-uv run pytest tests/test_datagouv_api.py
+uv run pytest tests/test_tabular_api.py
 
-# Run with a custom dataset ID
-TEST_DATASET_ID=638477c6daa407f473a8a209 uv run pytest tests/test_datagouv_api.py
+# Run with custom resource ID
+RESOURCE_ID=3b6b2281-b9d9-4959-ae9d-c2c166dff118 uv run pytest tests/test_tabular_api.py
 
 # Run with prod environment
 DATAGOUV_API_ENV=prod uv run pytest
