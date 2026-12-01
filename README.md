@@ -320,6 +320,7 @@ docker compose down
 - `MCP_ENV`: environment name reported to Sentry (defaults to `local` when unset). Set explicitly to `prod`, `preprod`, or `demo` in your deployment.
 - `DATAGOUV_API_ENV`: `prod` (default) or `demo`. This controls which data.public.lu environement it uses the data from (https://data.public.lu or https://staging.data.public.lu). By default the MCP server talks to the production data.public.lu. Set `DATAGOUV_API_ENV=demo` if you specifically need the demo environment.
 - `LOG_LEVEL`: Python logging level for the application (defaults to `INFO`). Common values: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`.
+- `MATOMO_URL`, `MATOMO_SITE_ID`, `MATOMO_AUTH_TOKEN` (optional): Matomo usage tracking. Analytics are enabled only when both `MATOMO_URL` (base URL of your Matomo instance, no trailing path) and `MATOMO_SITE_ID` are set; `MATOMO_AUTH_TOKEN` is optional. Disabled when unset.
 - `SENTRY_DSN`: Sentry DSN to enable error and performance monitoring. Monitoring is disabled when unset.
 - `SENTRY_SAMPLE_RATE`: sampling rate for Sentry traces and profiles (float `0.0`–`1.0`, defaults to `1.0`).
 
