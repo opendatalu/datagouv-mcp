@@ -1,17 +1,22 @@
 import logging
 
-import httpx
+import niquests
 from mcp.server.fastmcp import FastMCP
 
 from helpers import datagouv_api_client, tabular_api_client
+from helpers.logging import MAIN_LOGGER_NAME, log_tool
+from helpers.mcp_tool_defaults import READ_ONLY_EXTERNAL_API_TOOL
 
-logger = logging.getLogger("datagouv_mcp")
+logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
 def register_query_resource_data_tool(mcp: FastMCP) -> None:
-    @mcp.tool()
+    @mcp.tool(
+        title="Query resource data",
+        annotations=READ_ONLY_EXTERNAL_API_TOOL,
+    )
+    @log_tool
     async def query_resource_data(
-        question: str,
         resource_id: str,
         page: int = 1,
         page_size: int = 20,
@@ -27,8 +32,8 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
         Works for CSV/XLSX files. Start with small page_size (20) to preview structure.
         Use filter_column/filter_value/filter_operator to filter, sort_column/sort_direction to sort.
         Filter operators: exact, contains, less, greater, strictly_less, strictly_greater.
-        For large datasets (>1000 rows) requiring full analysis, download_and_parse_resource
-        may be more efficient than paginating through many pages.
+        For large datasets requiring full analysis, paginate through pages or use
+        get_resource_info to retrieve the raw file URL and fetch it directly.
         """
         try:
             filter_operator = filter_operator.lower()
@@ -42,13 +47,13 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
                 "strictly_less": "strictly_less",
                 "strictly_greater": "strictly_greater",
             }
-            if filter_column and filter_value is not None:
-                if filter_operator not in operator_map:
-                    supported = ", ".join(sorted(operator_map.keys()))
-                    return (
-                        "Error: invalid filter_operator. "
-                        f"Supported values: {supported}."
-                    )
+            if (
+                filter_column
+                and filter_value is not None
+                and filter_operator not in operator_map
+            ):
+                supported = ", ".join(sorted(operator_map.keys()))
+                return f"Error: invalid filter_operator. Supported values: {supported}."
 
             if sort_column and sort_direction not in {"asc", "desc"}:
                 return "Error: invalid sort_direction. Supported values: asc, desc."
@@ -72,7 +77,7 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
                         str(dataset_id)
                     )
                     dataset_title = dataset_metadata.get("title", "Unknown")
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001, S110
                     pass
 
             content_parts = [
@@ -81,12 +86,7 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
             ]
             if dataset_id:
                 content_parts.append(f"Dataset: {dataset_title} (ID: {dataset_id})")
-            content_parts.extend(
-                [
-                    f"Question: {question}",
-                    "",
-                ]
-            )
+            content_parts.append("")
 
             # Show applied filters if any
             if filter_column and filter_value is not None:
@@ -155,7 +155,7 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
 
                 # Show column names
                 if rows:
-                    columns = [str(k) if k is not None else "" for k in rows[0].keys()]
+                    columns = [str(k) if k is not None else "" for k in rows[0]]
                     content_parts.append(f"Columns: {', '.join(columns)}")
 
                 # Show all retrieved data
@@ -181,11 +181,8 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
                     if total_count and total_count > 1000:
                         content_parts.append(
                             f"⚠️ Large dataset ({total_count} rows). "
-                            f"For comprehensive analysis, consider using download_and_parse_resource "
-                            f"instead of paginating through many pages."
-                        )
-                        content_parts.append(
-                            f"   If you only need specific data, you can continue with page={next_page}."
+                            f"To get all data, paginate using page={next_page} or use "
+                            f"get_resource_info to retrieve the raw file URL and fetch it directly."
                         )
                     else:
                         content_parts.append(
@@ -193,23 +190,32 @@ def register_query_resource_data_tool(mcp: FastMCP) -> None:
                         )
 
             except tabular_api_client.ResourceNotAvailableError as e:
-                logger.warning(f"Resource not available: {resource_id} - {str(e)}")
-                content_parts.append(f"⚠️  {str(e)}")
-            except httpx.HTTPStatusError as e:
-                error_details = f"HTTP {e.response.status_code}: {str(e)}"
+                logger.warning(f"Resource not available: {resource_id} - {e!s}")
+                content_parts.append(f"⚠️  {e!s}")
+            except tabular_api_client.TabularApiRequestError as e:
+                logger.warning(f"Tabular API request failed: {resource_id} - {e!s}")
+                content_parts.append(f"⚠️  {e!s}")
+            except niquests.HTTPError as e:
+                status = e.response.status_code if e.response is not None else None
+                error_details = (
+                    f"HTTP {status}: {e!s}" if status is not None else str(e)
+                )
                 if e.request:
                     error_details += f" - URL: {e.request.url}"
-                logger.error(
+                logger.warning(
                     f"Tabular API HTTP error for resource {resource_id}: {error_details}"
                 )
                 content_parts.append(f"❌ Tabular API error ({error_details})")
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 logger.exception(f"Unexpected error querying resource {resource_id}")
-                content_parts.append(f"❌ Error querying resource: {str(e)}")
+                content_parts.append(f"❌ Error querying resource: {e!s}")
 
             return "\n".join(content_parts)
 
-        except httpx.HTTPStatusError as e:
-            return f"Error: HTTP {e.response.status_code} - {str(e)}"
+        except niquests.HTTPError as e:
+            status = e.response.status_code if e.response is not None else None
+            if status is not None:
+                return f"Error: HTTP {status} - {e!s}"
+            return f"Error: {e!s}"
         except Exception as e:  # noqa: BLE001
-            return f"Error: {str(e)}"
+            return f"Error: {e!s}"

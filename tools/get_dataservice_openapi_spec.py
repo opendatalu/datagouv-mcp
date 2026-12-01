@@ -1,12 +1,15 @@
 import logging
 from typing import Any
 
-import httpx
+import niquests
 from mcp.server.fastmcp import FastMCP
 
 from helpers import datagouv_api_client
+from helpers.logging import MAIN_LOGGER_NAME, log_tool
+from helpers.mcp_tool_defaults import READ_ONLY_EXTERNAL_API_TOOL
+from helpers.ssrf import BlockedAddressError
 
-logger = logging.getLogger("datagouv_mcp")
+logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
 def _summarize_parameters(params: list[dict[str, Any]]) -> str:
@@ -84,12 +87,16 @@ def _summarize_spec(spec: dict[str, Any]) -> str:
 
 
 def register_get_dataservice_openapi_spec_tool(mcp: FastMCP) -> None:
-    @mcp.tool()
+    @mcp.tool(
+        title="Get third-party API OpenAPI spec",
+        annotations=READ_ONLY_EXTERNAL_API_TOOL,
+    )
+    @log_tool
     async def get_dataservice_openapi_spec(dataservice_id: str) -> str:
         """
-        Fetch and summarize the OpenAPI/Swagger spec for a dataservice (external third-party API).
+        Fetch and summarize the OpenAPI/Swagger spec for a third-party API (dataservice).
 
-        Retrieves the machine_documentation_url from the dataservice metadata,
+        Retrieves machine_documentation_url from catalog metadata (dataservice record),
         fetches the spec, and returns a summary of available endpoints with
         their parameters. Use this to understand how to call the API.
 
@@ -104,7 +111,10 @@ def register_get_dataservice_openapi_spec_tool(mcp: FastMCP) -> None:
             title = data.get("title", "Unknown")
 
             if not doc_url:
-                msg = f"Dataservice '{title}' has no machine_documentation_url."
+                msg = (
+                    f"Third-party API '{title}' has no machine_documentation_url "
+                    "(dataservice catalog entry)."
+                )
                 if base_api_url:
                     msg += f" Base API URL is: {base_api_url}"
                 return msg
@@ -123,9 +133,14 @@ def register_get_dataservice_openapi_spec_tool(mcp: FastMCP) -> None:
 
             return "\n".join(content_parts)
 
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                return f"Error: Dataservice with ID '{dataservice_id}' not found."
-            return f"Error: HTTP {e.response.status_code} - {str(e)}"
+        except BlockedAddressError as e:
+            return f"Error: refused to fetch OpenAPI spec from an unsafe URL: {e}"
+        except niquests.HTTPError as e:
+            status = e.response.status_code if e.response is not None else None
+            if status == 404:
+                return f"Error: Third-party API not found (dataservice_id='{dataservice_id}')."
+            if status is not None:
+                return f"Error: HTTP {status} - {e!s}"
+            return f"Error: {e!s}"
         except Exception as e:  # noqa: BLE001
-            return f"Error fetching OpenAPI spec: {str(e)}"
+            return f"Error fetching OpenAPI spec: {e!s}"

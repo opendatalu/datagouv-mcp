@@ -2,30 +2,30 @@
 name = "datagouv-mcp"
 dynamic = ["version"]
 description = "Model Context Protocol (MCP) server for interacting with data.public.lu datasets and resources via LLM chatbots"
-authors = [
-    {name = "data.public.lu", email = "opendatateam@data.public.lu"}
-]
+authors = [{ name = "data.public.lu", email = "opendatateam@data.public.lu" }]
 readme = "README.md"
 requires-python = ">=3.13,<3.15"
 dependencies = [
-    "httpx>=0.28.0",
     "mcp>=1.25.0,<2",
+    "niquests>=3.19.1",
     "pyyaml>=6.0",
+    "sentry-sdk>=2.54.0",
 ]
 
 [build-system]
 requires = ["setuptools>=61.0", "setuptools-scm>=8.0"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools_scm]
-
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
+    "niquests-mock>=0.4.0",
+    "pytest>=9.0.0",
     "pytest-asyncio>=0.23.0",
     "ruff>=0.14.0",
     "ty>=0.0.18",
 ]
+
+[tool.setuptools_scm]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -33,3 +33,12 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+markers = [
+    "stress: stress tests requiring a running MCP server (not run by default)",
+    "health_check: health check requiring a running MCP server (not run by default)",
+]
+addopts = "-m 'not stress and not health_check'"
+
+[tool.setuptools]
+packages = ["helpers", "tools"]
+py-modules = ["main"]

@@ -4,12 +4,18 @@ import os
 from mcp.server.fastmcp import FastMCP
 
 from helpers import datagouv_api_client, metrics_api_client
+from helpers.logging import MAIN_LOGGER_NAME, log_tool
+from helpers.mcp_tool_defaults import READ_ONLY_EXTERNAL_API_TOOL
 
-logger = logging.getLogger("datagouv_mcp")
+logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
 def register_get_metrics_tool(mcp: FastMCP) -> None:
-    @mcp.tool()
+    @mcp.tool(
+        title="Get usage metrics",
+        annotations=READ_ONLY_EXTERNAL_API_TOOL,
+    )
+    @log_tool
     async def get_metrics(
         dataset_id: str | None = None,
         resource_id: str | None = None,
@@ -23,11 +29,11 @@ def register_get_metrics_tool(mcp: FastMCP) -> None:
         Note: Only available in production environment (not demo).
         """
         # Check if we're in demo environment
-        current_env: str = os.getenv("DATAGOUV_ENV", "prod").strip().lower()
+        current_env: str = os.getenv("DATAGOUV_API_ENV", "prod").strip().lower()
         if current_env == "demo":
             return (
                 "Error: The Metrics API is not available in the demo environment.\n"
-                "The Metrics API only exists in production. Please set DATAGOUV_ENV=prod "
+                "The Metrics API only exists in production. Please set DATAGOUV_API_ENV=prod "
                 "to use this tool, or switch to production environment to access metrics data."
             )
 
@@ -35,7 +41,7 @@ def register_get_metrics_tool(mcp: FastMCP) -> None:
             return "Error: At least one of dataset_id or resource_id must be provided."
 
         content_parts: list[str] = []
-        limit = max(1, min(limit, 100))
+        limit = max(1, min(limit, 50))
 
         try:
             if dataset_id:
@@ -87,8 +93,8 @@ def register_get_metrics_tool(mcp: FastMCP) -> None:
                         total_downloads = 0
                         for entry in metrics:
                             month = entry.get("metric_month", "Unknown")
-                            visits = entry.get("monthly_visit", 0)
-                            downloads = entry.get("monthly_download_resource", 0)
+                            visits = entry.get("monthly_visit", 0) or 0
+                            downloads = entry.get("monthly_download_resource", 0) or 0
                             total_visits += visits
                             total_downloads += downloads
                             content_parts.append(
@@ -101,7 +107,7 @@ def register_get_metrics_tool(mcp: FastMCP) -> None:
                         )
                 except Exception as e:  # noqa: BLE001
                     logger.error(f"Error fetching dataset metrics: {e}")
-                    content_parts.append(f"Error fetching dataset metrics: {str(e)}")
+                    content_parts.append(f"Error fetching dataset metrics: {e!s}")
 
                 if resource_id:
                     content_parts.append("")
@@ -153,7 +159,7 @@ def register_get_metrics_tool(mcp: FastMCP) -> None:
                         total_downloads = 0
                         for entry in metrics:
                             month = entry.get("metric_month", "Unknown")
-                            downloads = entry.get("monthly_download_resource", 0)
+                            downloads = entry.get("monthly_download_resource", 0) or 0
                             total_downloads += downloads
                             content_parts.append(f"{month:<12} {downloads:<15,}")
 
@@ -161,10 +167,10 @@ def register_get_metrics_tool(mcp: FastMCP) -> None:
                         content_parts.append(f"{'Total':<12} {total_downloads:<15,}")
                 except Exception as e:  # noqa: BLE001
                     logger.error(f"Error fetching resource metrics: {e}")
-                    content_parts.append(f"Error fetching resource metrics: {str(e)}")
+                    content_parts.append(f"Error fetching resource metrics: {e!s}")
 
             return "\n".join(content_parts)
 
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             logger.exception("Unexpected error in get_metrics")
-            return f"Error: {str(e)}"
+            return f"Error: {e!s}"

@@ -1,5 +1,168 @@
 # Changelog
 
+## 1.0.3 (2026-11-16)
+
+- build: don't run with dev dependencies ([#139](https://github.com/datagouv/datagouv-mcp/pull/139))
+- chore(deps): upgrade dependencies ([#135](https://github.com/datagouv/datagouv-mcp/pull/135))
+- docs: add l'Assistant, and link to French doc ([#133](https://github.com/datagouv/datagouv-mcp/pull/133))
+- docs: update README for Claude and Mistral instructions ([#130](https://github.com/datagouv/datagouv-mcp/pull/130))
+- feat: extract client user-agent and send it in a Matomo param ([#134](https://github.com/datagouv/datagouv-mcp/pull/134))
+- feat(matomo): count MCP initializations even without tool calling ([#140](https://github.com/datagouv/datagouv-mcp/pull/140))
+- tests: fix tests with working test dataset ID ([#131](https://github.com/datagouv/datagouv-mcp/pull/131))
+
+
+## 1.0.2 (2026-10-20)
+
+- style: align lint with Ruff 0.17 defaults
+
+
+## 1.0.1 (2026-10-20)
+
+- chore(deps): upgrade dependencies
+- ci: align Docker image tags with api-tabular
+- ci: build in CI and push on new container registry ([#127](https://github.com/datagouv/datagouv-mcp/pull/127))
+
+
+## 1.0.0 (2026-09-04)
+
+- feat: harden SSRF on external APIs ([#126](https://github.com/datagouv/datagouv-mcp/pull/126)) (as reported by Syed Anas Mohiuddin)
+- fix(deps): upgrade cryptography to 50.0.1 for CVE-2026-69247
+
+
+## 0.2.30 (2026-07-17)
+
+- chore: upgrade dependencies
+- docs: add Autohand Code MCP setup ([#124](https://github.com/datagouv/datagouv-mcp/pull/124))
+- fix: matomo healthcheck stats ([#122](https://github.com/datagouv/datagouv-mcp/pull/122))
+
+
+## 0.2.29 (2026-06-24)
+
+- fix(health): run health probe in-process to avoid FD leak ([#121](https://github.com/datagouv/datagouv-mcp/pull/121))
+- Replace HTTPX with niquests ([#119](https://github.com/datagouv/datagouv-mcp/pull/119))
+
+
+## 0.2.28 (2026-06-23)
+
+- fix(docs): fix link in github issues template
+- fix(matomo): remove matomo request on/mcp, keep only tools events ([#120](https://github.com/datagouv/datagouv-mcp/pull/120))
+
+
+## 0.2.27 (2026-06-19)
+
+- add cip for tool tracking as well
+- chore: upgrade dependencies ([#117](https://github.com/datagouv/datagouv-mcp/pull/117))
+- chore(matomo): try to fix tracking
+- fix lint
+- fix(ci): fix lint check in CI
+- use f-string for error
+
+
+## 0.2.26 (2026-06-02)
+
+- feat: add sort and last_update_range params to search_datasets ([#113](https://github.com/datagouv/datagouv-mcp/pull/113))
+- fix: report real resource count from resources.total in search_datasets ([#115](https://github.com/datagouv/datagouv-mcp/pull/115))
+
+
+## 0.2.25 (2026-05-18)
+
+- chore: upgrade dependencies
+- chore(deps): remove provisional urllib3 constraint
+- chore(github): add issue/PR AI policy templates and reminder workflow ([#107](https://github.com/datagouv/datagouv-mcp/pull/107))
+- feat(tools): add search_organizations MCP tool ([#103](https://github.com/datagouv/datagouv-mcp/pull/103))
+- feat(tools): align third-party API wording with dataservice identifiers ([#110](https://github.com/datagouv/datagouv-mcp/pull/110))
+- fix(deps): constrain urllib3 for CVE-2026-44432 ([#112](https://github.com/datagouv/datagouv-mcp/pull/112))
+- fix(type): fix type issues
+
+
+## 0.2.24 (2026-04-22)
+
+- chore: update gitignore
+- chore: upgrade dependencies ([#105](https://github.com/datagouv/datagouv-mcp/pull/105))
+- feat: add deep health check and call_tool dev script ([#100](https://github.com/datagouv/datagouv-mcp/pull/100))
+- feat: add tool titles and MCP annotations ([#102](https://github.com/datagouv/datagouv-mcp/pull/102))
+- feat(matomo): track MCP tool calls as Matomo events ([#101](https://github.com/datagouv/datagouv-mcp/pull/101))
+- fix(tabular): handle Tabular API 4xx/5xx with LLM hints ([#94](https://github.com/datagouv/datagouv-mcp/pull/94))
+- refactor(datagouv): simplify tags handling to match API swagger ([#98](https://github.com/datagouv/datagouv-mcp/pull/98))
+- refactor(query_resource_data): remove question parameter ([#95](https://github.com/datagouv/datagouv-mcp/pull/95))
+
+
+## 0.2.23 (2026-04-09)
+
+- docs(readme): add OpenCode MCP configuration ([#99](https://github.com/datagouv/datagouv-mcp/pull/99))
+- docs(readme): note Windows Claude Desktop built-in Node for MCP ([#90](https://github.com/datagouv/datagouv-mcp/pull/90))
+- fix: fix wrong matomo env var
+
+
+## 0.2.22 (2026-04-02)
+
+- chore: update dependencies to fix dependabot alerts ([#79](https://github.com/datagouv/datagouv-mcp/pull/79))
+- chore(logging): add structured logging for MCP tool calls
+- chore(logging): add unit test
+- ci: run workflow on all branches; align Ruff imports with CI ([#81](https://github.com/datagouv/datagouv-mcp/pull/81))
+- docs: improve contributing guidelines ([#82](https://github.com/datagouv/datagouv-mcp/pull/82))
+- feat(matomo): read base URL from env and skip tracking when unset ([#89](https://github.com/datagouv/datagouv-mcp/pull/89))
+- fix: get_metrics limit exceeds API maximum ([#75](https://github.com/datagouv/datagouv-mcp/pull/75))
+- fix: handle None values in metrics to prevent TypeError ([#78](https://github.com/datagouv/datagouv-mcp/pull/78))
+- fix: typo
+- fix(logging): import logger name var ([#80](https://github.com/datagouv/datagouv-mcp/pull/80))
+- fix(matomo): use shared httpx client instead of per-request client ([#88](https://github.com/datagouv/datagouv-mcp/pull/88))
+- test: add stress test for client disconnect handling ([#83](https://github.com/datagouv/datagouv-mcp/pull/83))
+
+
+## 0.2.20 (2026-03-04)
+
+- feat: better health check ([#64](https://github.com/datagouv/datagouv-mcp/pull/64))
+- feat: remove download_and_parse_resource tool ([#66](https://github.com/datagouv/datagouv-mcp/pull/66))
+
+
+## 0.2.19 (2026-03-04)
+
+- docs: add TODO
+- docs: improve README for instructions about chatbots
+- feat: include version in user-agent
+- feat: mcp sends a specific user agent to datagouv service
+- fix: allow localhost with port in allowed_hosts for local MCP clients
+- fix: fix wrong max value
+- fix: remove slicing in _parse_json response
+- fix(download): harden RAM limits in download_and_parse_resource
+- tests: test user-agent
+
+
+## 0.2.18 (2026-03-03)
+
+- docs: update README with IBM Bob server type from 'http' to 'streamable-http'
+- chore: remove unused import in list_dataset_resources
+- clean: remove non-IDE-agnostic skills
+- docs: add kiro IDE instructions
+- docs: add Mistral instructions to README
+- docs: fix minor issue in ordering
+- docs: fix minor issue in ordering in README
+- docs: fix minor ordering issue in README
+- docs: fix minor README indentation typo
+- docs: fix typo
+- docs: improve contributing guidelines in README
+- docs: improve README
+- docs: minor README indentation fix
+- docs: reorder env vars to keep LOG_LEVEL last
+- docs: update README.md
+- docs: enhance README with image cover
+- feat: add LOG_LEVEL support in main logging config
+- feat(monitoring): add Sentry error and performance tracking
+- fix: address review feedback for LOG_LEVEL
+- fix: align docker-compose env with DATAGOUV_ENV
+- fix: enable stateless HTTP to fix "Session not found" for most MCP clients
+- fix: normalize env var name
+- fix: normalize env var names
+- fix: Remove 'transport' field for the Gemini CLI configuration
+- fix: safer default for MCP_ENV
+- fix: use /health for docker compose healthcheck
+- fix: validate filter and sort options in query_resource_data
+- perf: remove N+1 calls in list_dataset_resources
+- perf: use bytearray buffering in resource downloader
+- refactor: rename DATAGOUV_ENV to DATAGOUV_API_ENV
+- docs: update README with HuggingChat server setup instructions
+- docs: update README with IBM Bob MCP configuration details
 ## 0.2.17 (2026-02-26)
 
 - docs: reformat ChatGPT section
@@ -147,7 +310,7 @@
 - docs: add docs for Claude code
 - docs: minor README improvements
 - docs: update README
-- fix: fix docker-compose.yaml file for default DATAGOUV_ENV
+- fix: fix docker-compose.yaml file for default DATAGOUV_API_ENV
 - fix: fix get_metrics get_env logic
 - refactor: merge branch related to refactor into separate files for each mcp tool
 - refactor: one single logegr instance for the whole codebase
@@ -166,7 +329,7 @@
 - docs: update README
 - feat: add "get_metrics" MCP tool
 - feat: add metrics api client
-- feat: default DATAGOUV_ENV to prod and update README
+- feat: default DATAGOUV_API_ENV to prod and update README
 - refactor: refactor API clients to share a common env_config
 
 
@@ -175,7 +338,7 @@
 - docs: improve docs
 - feat: remove edition tool "create_dataset" which needs API key auth
 - Revert "ci: separate CI into parallel jobs"
-- feat: default DATAGOUV_ENV to prod and update README
+- feat: default DATAGOUV_API_ENV to prod and update README
 
 
 ## 0.2.0 (2025-11-25)

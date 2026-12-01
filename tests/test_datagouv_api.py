@@ -1,17 +1,20 @@
 """Tests for the datagouv_api_client helper."""
 
 import os
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import niquests
 import pytest
 
 from helpers import datagouv_api_client
+from helpers.user_agent import USER_AGENT
 
 
 @pytest.fixture
 def known_dataset_id() -> str:
     """Fixture providing a known dataset ID for testing."""
-    # Dataset ID for "Transports" (known to exist in demo and prod)
-    return os.getenv("TEST_DATASET_ID", "55e4129788ee386899a46ec1")
+    # Dataset ID for "Répertoire national des élus" (parent of known_resource_id)
+    return os.getenv("TEST_DATASET_ID", "5c34c4d1634f4173183a64f1")
 
 
 @pytest.fixture
@@ -33,6 +36,28 @@ class TestAsyncFunctions:
         assert metadata["id"] == known_dataset_id
         assert "title" in metadata
         assert metadata["title"] is not None
+
+    async def test_get_dataset_metadata_sends_user_agent(self, known_dataset_id):
+        """Test that get_dataset_metadata creates a client with User-Agent header."""
+        mock_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "id": known_dataset_id,
+            "title": "Test Dataset",
+        }
+        mock_response.raise_for_status = MagicMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+        mock_client.close = AsyncMock(return_value=None)
+
+        with patch(
+            "helpers.datagouv_api_client.niquests.AsyncSession",
+            return_value=mock_client,
+        ) as mock_async_client:
+            await datagouv_api_client.get_dataset_metadata(
+                known_dataset_id, session=None
+            )
+
+        mock_async_client.assert_called_once_with(headers={"User-Agent": USER_AGENT})
 
     async def test_get_resource_metadata(self, known_resource_id):
         """Test fetching resource metadata."""
@@ -68,6 +93,7 @@ class TestAsyncFunctions:
             resource_id, resource_title = result["resources"][0]
             assert isinstance(resource_id, str)
             assert len(resource_id) > 0
+            assert isinstance(resource_title, str)
 
     async def test_search_datasets_basic(self):
         """Test basic dataset search."""
@@ -118,13 +144,13 @@ class TestAsyncFunctions:
     async def test_get_dataset_metadata_invalid_id(self):
         """Test that invalid dataset ID raises error."""
         invalid_id = "000000000000000000000000"
-        with pytest.raises(Exception):  # Should raise HTTP error
+        with pytest.raises(niquests.HTTPError):
             await datagouv_api_client.get_dataset_metadata(invalid_id)
 
     async def test_get_resource_metadata_invalid_id(self):
         """Test that invalid resource ID raises error."""
         invalid_id = "00000000-0000-0000-0000-000000000000"
-        with pytest.raises(Exception):  # Should raise HTTP error
+        with pytest.raises(niquests.HTTPError):
             await datagouv_api_client.get_resource_metadata(invalid_id)
 
     async def test_search_datasets_empty_query(self):
@@ -133,6 +159,76 @@ class TestAsyncFunctions:
         # Should not crash, may return empty or some results
         assert "data" in result
         assert isinstance(result["data"], list)
+
+    async def test_search_datasets_passes_optional_params(self):
+        """search_datasets forwards sort and last_update_range to the API."""
+        mock_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"data": [], "total": 0}
+        mock_response.raise_for_status = MagicMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+
+        await datagouv_api_client.search_datasets(
+            query="IRVE",
+            page=2,
+            page_size=10,
+            sort="-created",
+            last_update_range="last_30_days",
+            session=mock_client,
+        )
+
+        mock_client.get.assert_called_once()
+        _args, kwargs = mock_client.get.call_args
+        assert "2/datasets/search/" in _args[0]
+        assert kwargs["params"] == {
+            "q": "IRVE",
+            "page": "2",
+            "page_size": "10",
+            "sort": "-created",
+            "last_update_range": "last_30_days",
+        }
+
+    async def test_search_datasets_omits_none_optional_params(self):
+        """None sort and last_update_range are not sent to the API."""
+        mock_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"data": [], "total": 0}
+        mock_response.raise_for_status = MagicMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+
+        await datagouv_api_client.search_datasets(
+            query="transport",
+            page=1,
+            page_size=5,
+            session=mock_client,
+        )
+
+        _args, kwargs = mock_client.get.call_args
+        assert "sort" not in kwargs["params"]
+        assert "last_update_range" not in kwargs["params"]
+
+    async def test_search_datasets_resources_length(self):
+        """Test search_datasets reports the real resource count from resources.total."""
+        mock_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "data": [
+                {"resources": {"rel": "...", "href": "...", "type": "...", "total": 3}},
+                {"resources": {"rel": "...", "href": "...", "type": "...", "total": 7}},
+            ],
+        }
+        mock_response.raise_for_status = MagicMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+        mock_client.close = AsyncMock(return_value=None)
+
+        with patch(
+            "helpers.datagouv_api_client.niquests.AsyncSession",
+            return_value=mock_client,
+        ):
+            result = await datagouv_api_client.search_datasets("", page_size=1)
+
+        assert result["data"][0]["resources_count"] == 3
+        assert result["data"][1]["resources_count"] == 7
 
     async def test_get_resource_details(self, known_resource_id):
         """Test fetching full resource details payload."""
@@ -153,7 +249,7 @@ class TestAsyncFunctions:
         assert isinstance(details.get("resources", []), list)
 
     async def test_search_dataservices_basic(self):
-        """Test basic dataservice search."""
+        """Test basic third-party API search."""
         result = await datagouv_api_client.search_dataservices(
             "adresse", page=1, page_size=5
         )
@@ -166,7 +262,7 @@ class TestAsyncFunctions:
         assert isinstance(result["data"], list)
 
     async def test_search_dataservices_structure(self):
-        """Test that dataservice search results have correct structure."""
+        """Test that third-party API search results have correct structure."""
         result = await datagouv_api_client.search_dataservices("adresse", page_size=2)
 
         if result["data"]:
@@ -176,18 +272,122 @@ class TestAsyncFunctions:
             assert "url" in ds
             assert "tags" in ds
             assert isinstance(ds["tags"], list)
-            # Dataservice-specific fields
+            # Third-party API-specific fields
             assert "base_api_url" in ds
             assert "machine_documentation_url" in ds
 
     async def test_search_dataservices_empty_query(self):
-        """Test dataservice search with empty query."""
+        """Test third-party API search with empty query."""
         result = await datagouv_api_client.search_dataservices("", page_size=1)
         assert "data" in result
         assert isinstance(result["data"], list)
 
+    async def test_search_organizations_passes_params_to_api(self):
+        """Organization search uses API v2 path and forwards query params."""
+        mock_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "data": [
+                {
+                    "id": "org-id",
+                    "name": "Test Org",
+                    "slug": "test-org",
+                    "badges": [{"kind": "certified"}],
+                    "metrics": {"datasets": 5, "reuses": 1},
+                }
+            ],
+            "page": 1,
+            "page_size": 20,
+            "total": 42,
+        }
+        mock_response.raise_for_status = MagicMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+
+        result = await datagouv_api_client.search_organizations(
+            query="insee",
+            page=2,
+            page_size=10,
+            sort="-datasets",
+            badge="public-service",
+            name="Exact Name",
+            business_number_id="123456789",
+            session=mock_client,
+        )
+
+        mock_client.get.assert_called_once()
+        args, kwargs = mock_client.get.call_args
+        assert "2/organizations/search/" in args[0]
+        assert kwargs["params"] == {
+            "page": "2",
+            "page_size": "10",
+            "q": "insee",
+            "sort": "-datasets",
+            "badge": "public-service",
+            "name": "Exact Name",
+            "business_number_id": "123456789",
+        }
+        assert result["total"] == 42
+        assert len(result["data"]) == 1
+        row = result["data"][0]
+        assert row["id"] == "org-id"
+        assert row["name"] == "Test Org"
+        assert row["slug"] == "test-org"
+        assert row["badges"] == ["certified"]
+        assert row["metrics"] == {"datasets": 5, "reuses": 1}
+        assert "url" in row and "organizations" in row["url"]
+
+    async def test_search_organizations_omits_empty_query_param(self):
+        """Listing without q should not send an empty q parameter."""
+        mock_client = MagicMock()
+        mock_response = MagicMock()
+        mock_response.json.return_value = {"data": [], "total": 0}
+        mock_response.raise_for_status = MagicMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+
+        await datagouv_api_client.search_organizations(
+            query="",
+            page=1,
+            page_size=15,
+            session=mock_client,
+        )
+        _args, kwargs = mock_client.get.call_args
+        assert kwargs["params"] == {"page": "1", "page_size": "15"}
+        assert "q" not in kwargs["params"]
+
+    async def test_search_organizations_basic(self):
+        """Test basic organization list/search against the public API."""
+        result = await datagouv_api_client.search_organizations(
+            "insee", page=1, page_size=5
+        )
+
+        assert "data" in result
+        assert "page" in result
+        assert "page_size" in result
+        assert "total" in result
+        assert result["page"] == 1
+        assert isinstance(result["data"], list)
+
+    async def test_search_organizations_structure(self):
+        """Trimmed organization rows expose expected keys."""
+        result = await datagouv_api_client.search_organizations("état", page_size=2)
+
+        if result["data"]:
+            org = result["data"][0]
+            assert "id" in org
+            assert "name" in org
+            assert "url" in org
+            assert "badges" in org
+            assert isinstance(org["badges"], list)
+
+    async def test_search_organizations_page_size_cap(self):
+        """page_size is capped at 100."""
+        result = await datagouv_api_client.search_organizations(
+            "", page_size=500, page=1
+        )
+        assert len(result["data"]) <= 100
+
     async def test_get_dataservice_details(self):
-        """Test fetching full dataservice details payload."""
+        """Test fetching full third-party API details payload."""
         # API Adresse (BAN) — known to have base_api_url and machine_documentation_url
         dataservice_id = "672cf67802ef6b1be63b8975"
         details = await datagouv_api_client.get_dataservice_details(dataservice_id)
@@ -198,9 +398,9 @@ class TestAsyncFunctions:
         assert details.get("machine_documentation_url")
 
     async def test_get_dataservice_details_invalid_id(self):
-        """Test that invalid dataservice ID raises error."""
+        """Test that an invalid dataservice_id raises an error."""
         invalid_id = "000000000000000000000000"
-        with pytest.raises(Exception):
+        with pytest.raises(niquests.HTTPError):
             await datagouv_api_client.get_dataservice_details(invalid_id)
 
     async def test_fetch_openapi_spec_yaml(self):
@@ -216,7 +416,7 @@ class TestAsyncFunctions:
 
     async def test_fetch_openapi_spec_invalid_url(self):
         """Test that fetching from an invalid URL raises error."""
-        with pytest.raises(Exception):
+        with pytest.raises(Exception):  # noqa: B017
             await datagouv_api_client.fetch_openapi_spec(
                 "https://example.com/nonexistent-spec.json"
             )
