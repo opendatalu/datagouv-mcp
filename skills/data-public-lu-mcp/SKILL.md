@@ -21,12 +21,11 @@ The MCP server provides the following tools. Always prefer these tools over web 
 | `search_datasets` | Find datasets by keyword or topic |
 | `get_dataset_info` | Get full metadata for a known dataset ID |
 | `list_dataset_resources` | List all files/resources within a dataset |
-| `get_resource_info` | Get details about a specific resource (file format, size, URL, etc.) |
-| `query_resource_data` | Query and filter tabular data directly from a resource |
+| `get_resource_info` | Get details about a specific resource (file format, size, URL, etc.). Use the returned URL to fetch the file directly |
 | `search_dataservices` | Find registered external APIs linked to data.public.lu |
 | `get_dataservice_info` | Get details about a specific dataservice/API |
 | `get_dataservice_openapi_spec` | Retrieve the OpenAPI spec for a dataservice |
-| `get_metrics` | Get monthly visit/download stats for a dataset or resource |
+| `search_organizations` | Find publishing organizations (e.g. "STATEC", "Service information et presse") |
 
 ---
 
@@ -55,9 +54,9 @@ Use `search_datasets` with a single short keyword. Try French first (the portal 
 then English, then German if needed.
 
 ```
-search_datasets(q="pollen", page_size=5)
-search_datasets(q="police", page_size=5)
-search_datasets(q="cadastre", page_size=5)
+search_datasets(query="pollen", page_size=5)
+search_datasets(query="police", page_size=5)
+search_datasets(query="cadastre", page_size=5)
 ```
 
 **Tips:**
@@ -80,27 +79,26 @@ get_dataset_info(dataset_id="<id-from-search>")
 Use `list_dataset_resources` to see what files are actually available within the dataset:
 - Format (CSV, GeoJSON, XLSX, Shapefile, PDF…)
 - File size, last update
-- Resource IDs needed for data queries
+- Resource IDs and URLs needed to fetch the data
 
 ```
 list_dataset_resources(dataset_id="<id>")
 ```
 
-### 4. Query the data (tabular resources)
-For CSV or tabular resources, use `query_resource_data` to filter and retrieve actual data rows without downloading the whole file:
+### 4. Access the data
+The server does **not** serve row-level queries or file contents: it exposes metadata only.
+To read the actual data, get the resource URL with `get_resource_info` and fetch the file
+directly with your own tools (web fetch, `curl`, or code execution):
 
 ```
-query_resource_data(
-  resource_id="<rid>",
-  filters={"commune": "Luxembourg"},
-  page_size=20
-)
+get_resource_info(resource_id="<rid>")   # → URL, format, size
+# then download the URL and parse it yourself (CSV, JSON, XLSX…)
 ```
 
-Supported filter operators (pass as filter string or dict depending on the tool's schema):
-- Exact match: `{"field": "value"}`
-- Range: use `__gte`, `__lte` suffixes for numeric/date fields
-- Contains: `__contains` suffix
+- Preview first (e.g. the first 20 rows) before loading a whole file.
+- For large files, filter/aggregate in code instead of printing everything.
+- For PDF, Shapefile, or JS-rendered HTML (LuStat), see *Error Handling* below.
+- For deeper analysis, hand over to the `data-lu-analyst` skill.
 
 ### 5. Explore dataservices
 Use `search_dataservices` + `get_dataservice_info` when the user needs a live API (e.g., address lookup, company registry). These are external APIs registered in the catalog.
@@ -119,11 +117,11 @@ When presenting results to the user:
 **For resource exploration:**
 - Highlight the format and size (helps user decide what to download vs. query)
 - For GeoJSON/Shapefile: mention it's geographic data usable in QGIS, ArcGIS, etc.
-- For CSV: offer to query it directly with `query_resource_data`
+- For CSV/JSON/XLSX: offer to download and analyze it (see the `data-lu-analyst` skill)
 
-**For data queries:**
+**For data you fetched yourself:**
 - Present results as a clean table when possible
-- Mention the total record count vs. what was returned
+- Mention the total record count vs. what you actually loaded (sample or full)
 - Offer to filter further or export
 
 ---
@@ -155,7 +153,7 @@ Some datasets on data.public.lu — especially from the **National Museum of Nat
 - Use `get_dataset_info` and `list_dataset_resources` to check; if resources are empty, look for a `harvest.remote_url` pointing to GBIF
 - For bee/pollinator data specifically, also try these search terms: `"pollinisateurs"`, `"abeilles sauvages"`, `"Hymenoptera"`, `"insectes"`, `"faune"`
 - The **BeeFirst project** (Luxembourg Institute of Science and Technology / LIST) has published research data on colony losses, Varroa, and pesticide residues in pollen — search `"BeeFirst"` or `"LIST apiculture"`
-- The **pollen dataset** (`search_datasets(q="pollen")`) contains daily pollen concentration data since 1992 — useful as a proxy for bee foraging resources
+- The **pollen dataset** (`search_datasets(query="pollen")`) contains daily pollen concentration data since 1992 — useful as a proxy for bee foraging resources
 
 **Tip:** If a biodiversity query yields thin results on data.public.lu, mention to the user that the full occurrence data is likely on [GBIF Luxembourg](https://www.gbif.org/country/LU/summary) and link them there.
 
@@ -166,20 +164,16 @@ Some datasets on data.public.lu — especially from the **National Museum of Nat
 **No results found:**
 - Try the query in another language (FR ↔ EN ↔ DE) — one word at a time
 - Broaden the search term (e.g. "crime" instead of "criminalité")
-- Some datasets may be on the French data.gouv.fr — ask the user if they meant Luxembourg specifically
+- Some datasets may be on the French data.gouv.fr (a different portal and MCP) — ask the user if they meant Luxembourg specifically
 
-**Resource not queryable:**
-- Not all resources are indexed for `query_resource_data` (only tabular/CSV types are)
-- For PDF, Shapefile, or XLSX: retrieve the download URL via `get_resource_info` and direct the user to download it
+**Resource not directly readable:**
+- PDF, Shapefile, GML, or JS-rendered HTML pages cannot be read as tables
+- Retrieve the download URL via `get_resource_info` and direct the user to download it
 - Mention compatible software: QGIS for geo data, Excel/LibreOffice for spreadsheets
 
 **Large datasets:**
-- Use pagination (`page`, `page_size`) to avoid overwhelming responses
-- Offer to filter first before retrieving many rows
-
-**Metrics:**
-- `get_metrics` requires either `dataset_id` or `resource_id` (at least one)
-- Results are monthly, sorted newest first
+- Use pagination (`page`, `page_size`) on search/list tools to avoid overwhelming responses
+- When fetching a big file yourself, preview a sample and aggregate in code
 
 **Known dataset patterns (from real experiments):**
 - **Justice de Paix (610 PDFs)**: Huge dataset from the Administration judiciaire — all individual court rulings as PDFs. Zero structured data, not analysable programmatically. Flag immediately and set expectations.
@@ -202,8 +196,8 @@ Some datasets on data.public.lu — especially from the **National Museum of Nat
 - "Show me population data by commune for 2022"
 - "Is there a live API for Luxembourg addresses?"
 - "Search for environmental datasets published by the Administration de l'environnement"
-- "How many downloads did the cadastre dataset get last month?"
-- "Query the CSV file from dataset X filtered by commune = 'Esch-sur-Alzette'"
+- "Which organizations publish data on data.public.lu?"
+- "Download the CSV from dataset X and keep only commune = 'Esch-sur-Alzette'"
 
 ---
 
@@ -226,5 +220,5 @@ Some datasets on data.public.lu — especially from the **National Museum of Nat
 1. **Always paginate search results** — the most relevant dataset may not be on page 1
 2. **Check the update date** — some datasets are live-updated, others are annual snapshots
 3. **License matters** — most data is CC0 or ODbL (free reuse), but always check before publishing derived work
-4. **Combine tools** — use `search_datasets` → `get_dataset_info` → `list_dataset_resources` → `query_resource_data` as a pipeline
+4. **Combine tools** — use `search_datasets` → `get_dataset_info` → `list_dataset_resources` → `get_resource_info` → fetch the file URL as a pipeline
 5. **Multilingual portal** — the same dataset may have French, German, or English metadata; search in multiple languages if needed

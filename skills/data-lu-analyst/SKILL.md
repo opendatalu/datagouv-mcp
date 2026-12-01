@@ -1,12 +1,12 @@
 ---
 name: data-lu-analyst
 description: Use this skill whenever the user wants to analyze, visualize, find trends, forecast, or get insights from a dataset found via the data.public.lu MCP (data-public-lu-mcp skill). Trigger immediately after a dataset or resource has been identified — or whenever the user says things like "analyze this", "show me a chart", "find trends", "what does the data say", "make a graph", "download and analyze", "what are the insights", "forecast", or "suggest recommendations" about Luxembourg open data. Works for any dataset format: CSV, JSON, JSONL, HTML tables (LuStat), XLSX, or PDF. Always produces BOTH an inline interactive chart AND a downloadable HTML report.
-compatibility: Requires the data.public.lu MCP (datagouv-lu tools). For XLSX files, also uses the file-reading skill.
+compatibility: Requires the data.public.lu MCP (datagouv-lu tools) and the ability to download a file from a URL (web fetch, curl or code execution). For XLSX files, also uses the file-reading skill.
 ---
 # data.public.lu — Data Analyst Skill
 
 This skill takes any dataset or resource already identified via the `data-public-lu-mcp` skill
-and delivers: **data download → inspection → descriptive stats → trend detection → forecast →
+and delivers: **data download (by URL) → inspection → descriptive stats → trend detection → forecast →
 policy suggestions → charts (inline + downloadable)**.
 
 > **Prerequisites**: You need a `resource_id` or `dataset_id` from a prior search. If not yet
@@ -18,15 +18,16 @@ policy suggestions → charts (inline + downloadable)**.
 
 ### Step 1 — Assess the resource format
 
-Call `get_resource_info(resource_id)` to check format, size, and Tabular API availability.
+Call `get_resource_info(resource_id)` to check format, size, and the file URL. The MCP server only exposes metadata: you download
+the file yourself from that URL (web fetch, `curl`, or code execution).
 
 Then follow this decision tree:
 
 | Format             | Size | Action                                                                   |
 | ------------------ | ---- | ------------------------------------------------------------------------ |
-| CSV / JSON / JSONL | Any  | `download_and_parse_resource(max_rows=20)` for preview                 |
+| CSV / JSON / JSONL | Any  | Download from the resource URL, preview the first 20 rows             |
 | HTML (LuStat URL)  | —   | `web_fetch` the URL — will likely fail (JS-rendered), use fallback    |
-| XLSX               | —   | `download_and_parse_resource` will time out — use direct URL fallback |
+| XLSX               | —   | Download the file and read it with the file-reading skill / pandas     |
 | PDF                | —   | Explain limitation; extract key figures via`web_fetch` on the PDF URL  |
 | API resource       | —   | Use`get_dataservice_openapi_spec`, then call the endpoint              |
 
@@ -39,7 +40,8 @@ Then follow this decision tree:
 
 ### Step 2 — Preview the data (always 20 rows first)
 
-Call `download_and_parse_resource(resource_id, max_rows=20)`.
+Download the file from the URL given by `get_resource_info` and look at the first 20 rows only
+(e.g. `curl -L <url> | head -n 21` for CSV, or `pandas.read_csv(url, nrows=20)`).
 
 During preview, identify:
 
@@ -55,11 +57,12 @@ Tell the user what you found before proceeding.
 
 ### Step 3 — Load full dataset
 
-Once structure is clear, reload with sufficient rows:
+Once structure is clear, load the full file in code (not by printing it into the chat):
 
-- Small datasets (<5k rows): `max_rows=5000`
-- Medium (5k–50k): `max_rows=500` + note you're working on a sample
-- Large (>50k): `max_rows=200` sample, flag this clearly
+- Small datasets (<5k rows): load everything
+- Medium (5k–50k): load everything but only display aggregates and samples
+- Large (>50k): analyze with code (groupby, resample); if you must sample, say so clearly and
+  make the sampling reproducible (time-ordered or seeded random)
 
 ---
 
@@ -161,16 +164,17 @@ Suggestions must be grounded in the data — never generic. Calibrate language t
 
 ---
 
-## Download Timeout — Fallback Strategy
+## Download Failure — Fallback Strategy
 
-`download_and_parse_resource` can time out (4 min+) in two known situations:
+Downloading the file yourself can fail in these known situations:
 
-- **XLSX files** — the MCP never successfully parses them; treat XLSX as unsupported
-- **Large files under load** — `mcp-remote` becomes unresponsive when Claude Desktop is busy
+- **JS-rendered HTML (LuStat)** — returns an empty page
+- **Blocked or timing-out URL**, or a file too large to fetch in one go
+- **Unsupported format** (PDF with no extractable text, proprietary formats)
 
-**When a timeout occurs, immediately switch to this 3-step fallback — do not retry the tool:**
+**When the download fails, do not retry in a loop — switch to this fallback:**
 
-1. **Try `web_fetch` on the direct resource URL** (retrieved earlier from `list_dataset_resources` or `get_resource_info`). For CSV files this often works directly.
+1. **Try once more with another method** (e.g. `curl -L` instead of web fetch, or a streaming/partial download for large files).
 2. **If the URL is blocked or returns no data**, search for official figures via `web_search`:
 
    - Use the dataset title + year + organization name as search terms
@@ -178,7 +182,7 @@ Suggestions must be grounded in the data — never generic. Calibrate language t
    - Collect figures across multiple years to reconstruct a time series manually
 3. **Build the dataset in memory** from the figures found, then proceed with Steps 4–7 as normal (analysis, charts, report, suggestions). Always note in the report that data was sourced from official publications rather than the raw file, and include the source URLs.
 
-**Tell the user** when falling back: "The direct download timed out — I'm retrieving official figures from published reports instead." Also suggest they restart the MCP server in Claude Desktop (Settings → Developer → restart `datagouv-lu`) if they want to retry the raw file later.
+**Tell the user** when falling back: "I couldn't download the raw file — I'm retrieving official figures from published reports instead."
 
 ---
 
@@ -213,15 +217,14 @@ Many STATEC datasets link to `lustat.statec.lu` interactive tables (HTML format,
 
 ### PDF reports (Police, ministries)
 
-- PDFs cannot be parsed by `download_and_parse_resource`
-- Use `web_fetch` on the PDF URL — it may return extractable text
+- PDFs are not tabular: download the PDF from its URL and try text extraction (or `web_fetch`)
 - If not: tell the user, offer to work with figures they paste manually into chat
 
 ### Large JSON archives (e.g. Pollen dataset, 31MB)
 
-- Always start with `max_rows=20` to check structure
+- Always start by inspecting only the first few records to check structure
 - JSON may be a list of objects or nested — describe the schema before loading more
-- For very large JSON, load `max_rows=500` and state you're working on a sample
+- For very large JSON, process it in a streaming fashion or on a sample, and state which
 
 ---
 
