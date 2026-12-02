@@ -30,7 +30,7 @@ def register_search_organizations_tool(mcp: FastMCP) -> None:
         reuses).
 
         Pass a short `query` with distinctive words (acronym, ministry name, city,
-        \"INSEE\", etc.). Generic or very broad terms often return large result sets;
+        \"STATEC\", etc.). Generic or very broad terms often return large result sets;
         combine with `page` / `page_size` or add `badge` / `name` / `business_number_id`
         when you need a narrow list.
 
