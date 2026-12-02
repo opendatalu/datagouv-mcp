@@ -99,7 +99,7 @@ Some directions worth exploring next:
 - **Skill authoring workflow**: adopt a repeatable process for creating and refining skills — add example inputs/outputs to each skill, and a lightweight CI job that validates a skill against a small local MCP or mocked tool responses.
 - **Explicit I/O contracts**: each `SKILL.md` could include a short `Inputs`/`Outputs` section describing required fields (e.g. `resource_id`, `dataset_id`) and produced artifacts (chart, HTML report path). This would make chaining skills, and testing them, more deterministic.
 - **Test fixtures**: small sample CSV/JSON fixtures under `skills/<skill>/tests/fixtures/`, with a smoke test that runs the skill's logic against them and asserts key outputs (e.g. a report file was produced, summary stats look sane).
-- **Documented tool contracts**: list the exact MCP tools each skill relies on (e.g. `get_resource_info`, `download_and_parse_resource`) and their expected response shape, with simple mocks for local testing without a live MCP server.
+- **Documented tool contracts**: list the exact MCP tools each skill relies on (e.g. `search_datasets`, `get_resource_info`) and their expected response shape, with simple mocks for local testing without a live MCP server.
 - **Configurable thresholds**: any hard-coded numeric thresholds a skill's analysis logic relies on (e.g. a fixed anomaly-detection cutoff) should be documented with their rationale, and ideally made configurable rather than baked in.
 - **Feedback loop**: a lightweight way to log tool errors, fallback usage, or dataset staleness, so maintainers can see where a skill is struggling in practice.
 
@@ -115,4 +115,4 @@ Some directions worth exploring next:
 - Add a clear `Inputs`/`Outputs` block (e.g. required `resource_id`, optional `date_column`, output `report_path`) so integration and testing are simpler.
 - If the skill already bundles chart/report templates under `references/'.
 - Make the sampling strategy explicit for large datasets (time-ordered vs. random) so analyses stay reproducible.
-- Document a fallback path for when `download_and_parse_resource` can't retrieve a file (timeout, unsupported format) — what the skill should tell the user, and what it should try instead.
+- Document a fallback path for when the agent can't download a file from its resource URL (timeout, blocked, unsupported format) — what the skill should tell the user, and what it should try instead.

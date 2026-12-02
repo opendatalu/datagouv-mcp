@@ -3,8 +3,10 @@ import logging
 from mcp.server.fastmcp import FastMCP
 
 from helpers import datagouv_api_client
+from helpers.logging import MAIN_LOGGER_NAME, log_tool
+from helpers.mcp_tool_defaults import READ_ONLY_EXTERNAL_API_TOOL
 
-logger = logging.getLogger("datagouv_mcp")
+logger = logging.getLogger(MAIN_LOGGER_NAME)
 
 
 def clean_search_query(query: str) -> str:
@@ -57,8 +59,18 @@ def clean_search_query(query: str) -> str:
 
 
 def register_search_datasets_tool(mcp: FastMCP) -> None:
-    @mcp.tool()
-    async def search_datasets(query: str, page: int = 1, page_size: int = 20) -> str:
+    @mcp.tool(
+        title="Search datasets",
+        annotations=READ_ONLY_EXTERNAL_API_TOOL,
+    )
+    @log_tool
+    async def search_datasets(
+        query: str,
+        page: int = 1,
+        page_size: int = 20,
+        sort: str | None = None,
+        last_update_range: str | None = None,
+    ) -> str:
         """
         Search for datasets on data.public.lu by keywords.
 
@@ -66,15 +78,25 @@ def register_search_datasets_tool(mcp: FastMCP) -> None:
         Use short, specific queries (the API uses AND logic, so generic words
         like "données" or "fichier" may return zero results).
 
-        Typical workflow: search_datasets → list_dataset_resources →
-        query_resource_data (or download_and_parse_resource for large files).
+        Use `sort` to order results. Accepted values: created, last_update,
+        reuses, followers, views. Optionally prefixed with '-' for descending
+        (e.g. -last_update). Use `last_update_range` to restrict
+        results to recently updated datasets: last_30_days, last_12_months,
+        last_3_years.
+
+        Typical workflow: search_datasets → list_dataset_resources → get_resource_info
+        (then fetch the resource URL directly).
         """
         # Clean the query to remove generic stop words that break AND-based searches
         cleaned_query = clean_search_query(query)
 
         # Try with cleaned query first
         result = await datagouv_api_client.search_datasets(
-            query=cleaned_query, page=page, page_size=page_size
+            query=cleaned_query,
+            page=page,
+            page_size=page_size,
+            sort=sort,
+            last_update_range=last_update_range,
         )
 
         # Format the result as text content
@@ -89,7 +111,11 @@ def register_search_datasets_tool(mcp: FastMCP) -> None:
                 query,
             )
             result = await datagouv_api_client.search_datasets(
-                query=query, page=page, page_size=page_size
+                query=query,
+                page=page,
+                page_size=page_size,
+                sort=sort,
+                last_update_range=last_update_range,
             )
             datasets = result.get("data", [])
 

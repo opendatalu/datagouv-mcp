@@ -1,18 +1,24 @@
-import httpx
+import niquests
 from mcp.server.fastmcp import FastMCP
 
-from helpers import crawler_api_client, datagouv_api_client, env_config
+from helpers import datagouv_api_client
+from helpers.logging import log_tool
+from helpers.mcp_tool_defaults import READ_ONLY_EXTERNAL_API_TOOL
 
 
 def register_get_resource_info_tool(mcp: FastMCP) -> None:
-    @mcp.tool()
+    @mcp.tool(
+        title="Get resource info",
+        annotations=READ_ONLY_EXTERNAL_API_TOOL,
+    )
+    @log_tool
     async def get_resource_info(resource_id: str) -> str:
         """
         Get detailed information about a specific resource (file).
 
-        Returns format, size, MIME type, URL, and checks Tabular API availability.
-        Helps decide which tool to use: query_resource_data (if Tabular API available)
-        or download_and_parse_resource (for large files or unsupported formats).
+        Returns format, size, MIME type, URL, and the parent dataset.
+        The file contents are not served by this MCP server: fetch the raw file
+        URL directly to read the data.
         """
         try:
             # Get full resource data from API v2
@@ -71,42 +77,18 @@ def register_get_resource_info_tool(mcp: FastMCP) -> None:
                     )
                     if dataset_meta.get("title"):
                         content_parts.append(f"Dataset: {dataset_meta.get('title')}")
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001, S110
                     pass
 
-            # Check if resource is available via Tabular API
-            # content_parts.append("")
-            # content_parts.append("Tabular API availability:")
-            
-            # try:
-            #     # Check if resource is in the exceptions list (large files with special support)
-            #     is_exception = await crawler_api_client.is_in_exceptions_list(
-            #         resource_id
-            #     )
-
-            #     # Try to get profile to check if it's tabular
-            #     profile_url = f"{env_config.get_base_url('tabular_api')}resources/{resource_id}/profile/"
-            #     async with httpx.AsyncClient() as session:
-            #         resp = await session.get(profile_url, timeout=10.0)
-            #         if resp.status_code == 200:
-            #             if is_exception:
-            #                 content_parts.append(
-            #                     "✅ Available via Tabular API (large file exception)"
-            #                 )
-            #             else:
-            #                 content_parts.append(
-            #                     "✅ Available via Tabular API (can be queried)"
-            #                 )
-            #         else:
-            #             content_parts.append(
-            #                 "⚠️  Not available via Tabular API (may not be tabular data)"
-            #             )
-            # except Exception:  # noqa: BLE001
-            #     content_parts.append("⚠️  Could not check Tabular API availability")
+            # Tabular API availability check intentionally omitted:
+            # the Tabular API is not available on data.public.lu.
 
             return "\n".join(content_parts)
 
-        except httpx.HTTPStatusError as e:
-            return f"Error: HTTP {e.response.status_code} - {str(e)}"
+        except niquests.HTTPError as e:
+            status = e.response.status_code if e.response is not None else None
+            if status is not None:
+                return f"Error: HTTP {status} - {e!s}"
+            return f"Error: {e!s}"
         except Exception as e:  # noqa: BLE001
-            return f"Error: {str(e)}"
+            return f"Error: {e!s}"
